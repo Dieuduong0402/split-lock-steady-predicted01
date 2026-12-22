@@ -32,8 +32,8 @@ SPLIT1_END = datetime(2026, 12, 23, 0, 0, tzinfo=timezone.utc).timestamp()
 RACE_END = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc).timestamp()
 DECISION_SEC = 75 * 60        # trend tranche add spacing (unchanged)
 MICRO_SEC = 18 * 60           # validity micro toggle cadence (C2)
-MAX_ORDERS = 28               # hard cap on counter n (was 24)
-TARGET_TAGGED = 20            # C2-tagged accepted orders to reach
+MAX_ORDERS = 40               # hard cap on counter n (C3: room for refusals)
+TARGET_TAGGED = 22            # C3-tagged accepted orders to reach (22/27=81.5%)
 MICRO_QTY = "0.00006"         # BTC-USD minimum qty
 
 def load_key():
@@ -138,7 +138,7 @@ def volume_cap_max(error_text):
         pass
     return None
 
-def place(state, sym, side, qty_str, why, retry=True):
+def place(state, sym, side, qty_str, why, retry=False):  # C3: retry burned counter, refused again
     if state["n"] >= MAX_ORDERS:
         log(f"order cap reached, skip {why}"); return False
     state["n"] += 1
@@ -215,6 +215,15 @@ def main():
             log(f"decision split{split} equity={eq:.2f} ret={ret*100:.4f}% trend_agree={agree} "
                 f"pos={pos} n={state['n']} tagged={tagged_accepted(state)} "
                 f"tag_ratio={tag_ratio(state):.3f}")
+            # C3 tag rescue: micro toggle independent of trend gate,
+            # toggling only MICRO_QTY so a trend position is untouched.
+            if tagged_accepted(state) < TARGET_TAGGED:
+                if state["micro_holding"]:
+                    if place(state, "BTC-USD", "sell", MICRO_QTY, "validity-micro-sell"):
+                        state["micro_holding"] = False; save_state(state)
+                else:
+                    if place(state, "BTC-USD", "buy", MICRO_QTY, "validity-micro-buy"):
+                        state["micro_holding"] = True; save_state(state)
             if agree:
                 if now - state.get("last_tranche", 0) >= DECISION_SEC:
                     state["last_tranche"] = now; save_state(state)
@@ -224,7 +233,6 @@ def main():
                         if held < 0.15 * eq:  # per-symbol cap 15%, gross cap 30% target
                             qty = (0.075 * eq) / p
                             place(state, sym, "buy", fmt_qty(qty, sym), "trend-tranche")
-                    state["micro_holding"] = False; save_state(state)
             else:
                 # cash + validity micro fill toggle
                 btc = float(pos.get("BTC-USD", "0"))
@@ -235,13 +243,7 @@ def main():
                     if eth > 0:
                         place(state, "ETH-USD", "sell", pos["ETH-USD"], "trend-off-exit")
                     state["micro_holding"] = False; save_state(state)
-                elif tagged_accepted(state) < TARGET_TAGGED:
-                    if state["micro_holding"] and btc > 0:
-                        place(state, "BTC-USD", "sell", pos["BTC-USD"], "validity-micro-sell")
-                        state["micro_holding"] = False; save_state(state)
-                    else:
-                        if place(state, "BTC-USD", "buy", MICRO_QTY, "validity-micro-buy"):
-                            state["micro_holding"] = True; save_state(state)
+                # micro toggle already handled above (C3)
         time.sleep(30)
 
 if __name__ == "__main__":

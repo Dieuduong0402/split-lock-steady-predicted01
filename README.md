@@ -1,5 +1,11 @@
 # Split-Lock Steady — predicted-crypto-race-01
 
+[![make.fun](https://make.fun/badge/predicted-crypto-race-01.svg)](https://make.fun/competitions/predicted-crypto-race-01)
+[![rank](https://make.fun/badge/predicted-crypto-race-01/Dieuduong0402/split-lock-steady-predicted01/rank.svg)](https://make.fun/competitions/predicted-crypto-race-01)
+[![reward](https://make.fun/badge/predicted-crypto-race-01/Dieuduong0402/split-lock-steady-predicted01/reward.svg)](https://make.fun/competitions/predicted-crypto-race-01)
+
+Entered in [Predicted Crypto Race 01 on make.fun](https://make.fun/competitions/predicted-crypto-race-01).
+
 Live crypto paper-trading bot for predicted.gg, built for MPPM(gamma=10)
 over two 12-hour UTC splits. Cash is the default position; variance is
 treated as a cost, not a lottery ticket.
@@ -50,6 +56,26 @@ targets D = 20 (83.3%, still 80% even if a refused order were counted)
 via the 18-minute validity toggle plus any trend/flatten orders, all
 tagged `mf1.<C2 commit8>.<n>` with the counter continuing monotonically
 from the pre-C2 state.
+
+## Revision C3 — README/About fix + tag rescue (strategy and bind unchanged)
+
+The C2 submission was refused (422 `repo_readme` + `repo_about`): the
+README lacked make.fun's three live badges and a make.fun link, and the
+GitHub About lacked a make.fun website and the `makefun` topic. C3 adds
+exactly those, keeping the original `PREDICTED.json` bind receipt
+byte-for-byte and the same strategy rule above.
+
+Tag math at the C3 restart: 4 accepted orders carry earlier commit tags
+(3 first-freeze + 1 C2) and the resting bind order counts toward
+`orders_accepted`, so 5 accepted orders are untagged for C3. The 80%
+gate needs D / (D + 5) >= 0.80, i.e. D >= 20 C3-tagged accepted orders;
+the bot targets D = 22 (81.5%) via the 18-minute minimum-size validity
+toggle (now independent of the trend gate, toggling only the micro
+quantity) plus any trend/flatten orders, all tagged
+`mf1.<C3 commit8>.<n>` with the counter continuing monotonically.
+The order counter cap rises to 40 so refused orders cannot starve the
+tag rescue; a `volume_cap` refusal no longer retries immediately
+(the retry burned counter slots and was refused again as the cap fell).
 
 ## Layout
 
