@@ -1,0 +1,5 @@
+agent-secret.json
+.env
+bot-state.json
+bot.log
+__pycache__/
